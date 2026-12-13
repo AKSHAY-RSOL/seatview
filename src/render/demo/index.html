@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SeatView 3D — panel preview</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #08090b; color: #a3a6ae; font: 12px system-ui, sans-serif; }
+      body { display: flex; }
+      #dev { flex: 1; min-width: 0; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+      #dev h1 { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: #ecebe8; }
+      #dev select, #dev button { font: inherit; color: #ecebe8; background: #1c1f24; border: 1px solid #3a3e47; border-radius: 6px; height: 28px; padding: 0 8px; max-width: 320px; }
+      #dev button { cursor: pointer; width: max-content; }
+      #status { color: #6f737c; }
+      #panel { flex: none; width: var(--panel-w, 400px); height: 100%; border-left: 1px solid #2a2d34; }
+      @media (max-width: 700px) { #dev { display: none; } #panel { width: 100%; } }
+    </style>
+  </head>
+  <body>
+    <div id="dev">
+      <h1>Panel preview (fixtures, no BookMyShow)</h1>
+      <select id="layout" aria-label="Fixture"></select>
+      <button id="measure" title="Render 120 frames while orbiting and report the frame time">Measure fps</button>
+      <span id="status"></span>
+    </div>
+    <div id="panel"></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

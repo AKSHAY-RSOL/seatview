@@ -1,0 +1,31 @@
+{
+  "name": "seatview-3d",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "watch": "vite build --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "demo": "vite --config vite.demo.config.ts",
+    "build:demo": "vite build --config vite.demo.config.ts",
+    "build:viewer": "vite build --config vite.viewer.config.ts"
+  },
+  "devDependencies": {
+    "@crxjs/vite-plugin": "3.0.0",
+    "@types/chrome": "0.3.10",
+    "@types/node": "26.6.12",
+    "@types/pngjs": "6.0.5",
+    "@types/three": "0.187.0",
+    "jsdom": "31.3.0",
+    "pngjs": "7.0.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "three": "0.187.0",
+    "zod": "4.6.7"
+  }
+}

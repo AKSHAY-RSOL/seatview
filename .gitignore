@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.log
+.vite/
+dist-demo/
+dist-viewer
+# Raw BookMyShow captures and their hand labels stay local (docs/RULES.md rule 1); see fixtures/bms/README.md
+fixtures/bms/*.json
+fixtures/bms/truth/
