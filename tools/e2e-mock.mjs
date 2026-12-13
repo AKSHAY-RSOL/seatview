@@ -77,15 +77,20 @@ const pending = new Map();
 ws.addEventListener('message', (e) => {
   const m = JSON.parse(e.data);
   if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
-  if (m.method === 'Runtime.consoleAPICalled') console.log('[console]', m.params.args.map((a) => a.value ?? a.description).join(' '));
-  if (m.method === 'Runtime.exceptionThrown') console.log('[exception]', m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
+  const who = labels.get(m.sessionId) ?? '?';
+  if (m.method === 'Runtime.consoleAPICalled') console.log(`[console.${m.params.type} ${who}]`, m.params.args.map((a) => a.value ?? a.description).join(' '));
+  if (m.method === 'Runtime.exceptionThrown') console.log(`[exception ${who}]`, m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
+  if (m.method === 'Log.entryAdded' && /error|warning/.test(m.params.entry.level)) console.log(`[log.${m.params.entry.level} ${who}]`, m.params.entry.text, m.params.entry.url ?? '');
 });
 const send = (method, params = {}, sessionId) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params, ...(sessionId ? { sessionId } : {}) })); });
 const evaluate = async (sessionId, expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId)).result?.result?.value;
-const attach = async (targetId) => {
+const labels = new Map();
+const attach = async (targetId, label = targetId.slice(0, 6), page = true) => {
   const s = (await send('Target.attachToTarget', { targetId, flatten: true })).result.sessionId;
+  labels.set(s, label);
   await send('Runtime.enable', {}, s);
-  await send('Page.enable', {}, s);
+  await send('Log.enable', {}, s);
+  if (page) await send('Page.enable', {}, s);
   return s;
 };
 
@@ -100,14 +105,16 @@ if (!extId) { console.log('extension did not load'); process.exit(1); }
 console.log('extension', extId);
 
 const { targetInfos } = (await send('Target.getTargets')).result;
+const swTarget = targetInfos.find((t) => t.type === 'service_worker' && t.url.includes(extId));
+const sw = await attach(swTarget.targetId, 'worker', false);
 const mockTarget = targetInfos.find((t) => t.type === 'page').targetId;
-const mock = await attach(mockTarget);
+const mock = await attach(mockTarget, 'page');
 await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false }, mock);
 await send('Page.navigate', { url: 'https://in.bookmyshow.com/movies/hyd/seat-layout/mock' }, mock);
 await sleep(2500);
 
 const panelTarget = (await send('Target.createTarget', { url: `chrome-extension://${extId}/src/extension/sidepanel/index.html`, newWindow: false })).result.targetId;
-const panel = await attach(panelTarget);
+const panel = await attach(panelTarget, 'panel');
 await send('Emulation.setDeviceMetricsOverride', { width: 420, height: 900, deviceScaleFactor: 1, mobile: false }, panel);
 await sleep(1500);
 await send('Target.activateTarget', { targetId: mockTarget }); // panel follows the active tab
@@ -140,6 +147,19 @@ if (link) {
   await shot(viewer, 'e2e-viewer.png');
 } // stays a background tab: activating it would switch the panel away
 console.log('screenshots in', outDir);
+// Reload the extension (as after a rebuild) with the old content script still in the page,
+// then click the old "View in 3D" button: the old script must clean up without errors.
+if (process.env.RELOAD) {
+  await send('Target.activateTarget', { targetId: mockTarget });
+  console.log('--- reloading the extension');
+  await send('Runtime.evaluate', { expression: 'chrome.runtime.reload()' }, sw);
+  await sleep(3000);
+  for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: W - 80, y: H - 40, button: 'left', clickCount: 1 }, mock);
+  await sleep(2500);
+  const left = await evaluate(mock, `!!document.getElementById('seatview-root')`);
+  console.log('old button still in page:', left);
+}
+console.log('--- done');
 ws.close();
 chrome.kill();
 server.close();
