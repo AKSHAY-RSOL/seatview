@@ -80,11 +80,14 @@ ws.addEventListener('message', (e) => {
   const who = labels.get(m.sessionId) ?? '?';
   if (m.method === 'Runtime.consoleAPICalled') console.log(`[console.${m.params.type} ${who}]`, m.params.args.map((a) => a.value ?? a.description).join(' '));
   if (m.method === 'Runtime.exceptionThrown') console.log(`[exception ${who}]`, m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
+  if (m.method === 'Runtime.executionContextCreated' && m.params.context.auxData?.type === 'isolated') isolated.set(m.sessionId, m.params.context.id);
   if (m.method === 'Log.entryAdded' && /error|warning/.test(m.params.entry.level)) console.log(`[log.${m.params.entry.level} ${who}]`, m.params.entry.text, m.params.entry.url ?? '');
 });
 const send = (method, params = {}, sessionId) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params, ...(sessionId ? { sessionId } : {}) })); });
 const evaluate = async (sessionId, expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId)).result?.result?.value;
 const labels = new Map();
+/** Content-script (isolated world) context per session, to prove its errors are reported. */
+const isolated = new Map();
 const attach = async (targetId, label = targetId.slice(0, 6), page = true) => {
   const s = (await send('Target.attachToTarget', { targetId, flatten: true })).result.sessionId;
   labels.set(s, label);
@@ -151,6 +154,10 @@ console.log('screenshots in', outDir);
 // then click the old "View in 3D" button: the old script must clean up without errors.
 if (process.env.RELOAD) {
   await send('Target.activateTarget', { targetId: mockTarget });
+  // Prove that an uncaught error in the content script's world would show up in this log.
+  const ctx = isolated.get(mock);
+  if (ctx) await send('Runtime.evaluate', { expression: "setTimeout(() => { throw new Error('probe: content-script errors are captured') })", contextId: ctx }, mock);
+  await sleep(300);
   console.log('--- reloading the extension');
   await send('Runtime.evaluate', { expression: 'chrome.runtime.reload()' }, sw);
   await sleep(3000);
