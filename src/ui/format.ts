@@ -36,3 +36,16 @@ export function dateTimeText(iso: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
+
+/** Share of unread seat numbers above which the panel asks for a report. */
+export const UNREAD_NUMBER_SHARE = 0.05;
+
+/** Which labels at this cinema weren't (fully) read: class names, row letters, seat numbers. */
+export function readQuality(l: Pick<CanonicalLayout, 'areas' | 'rows' | 'seats'>): { ok: boolean; parts: string[] } {
+  const parts: string[] = [];
+  if (l.areas.some((a) => !a.name.trim() || a.name.includes('?')) || l.seats.some((s) => !s.areaName.trim())) parts.push('class name');
+  if (l.rows.some((r) => !r.label || r.label.includes('?'))) parts.push('row letter');
+  const unread = l.seats.filter((s) => !s.seatNumber || s.seatNumber.includes('?')).length;
+  if (l.seats.length && unread / l.seats.length > UNREAD_NUMBER_SHARE) parts.push('seat number');
+  return { ok: parts.length === 0, parts };
+}

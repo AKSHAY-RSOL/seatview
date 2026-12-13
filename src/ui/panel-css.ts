@@ -17,6 +17,10 @@ ${tokenCss('.svp')}
 .svp-share { flex:none; height:30px; padding:0 12px; }
 .svp-snap { color:var(--sv-muted); }
 .svp-banner { flex:none; padding:8px 14px; background:var(--sv-warn-bg); color:var(--sv-warn); font-size:12px; border-bottom:1px solid var(--sv-border); }
+.svp-note-quiet { background:var(--sv-surface); color:var(--sv-muted); border:1px solid var(--sv-border); }
+a.svp-link { font-size:inherit; }
+a.svp-btn { display:inline-flex; align-items:center; text-decoration:none; color:inherit; }
+a.svp-btn.primary { color:#1a1408; }
 .svp-note-link { display:flex; flex-direction:column; gap:6px; }
 .svp-note-link input { width:100%; height:28px; padding:0 8px; border-radius:5px; border:1px solid var(--sv-border-strong); background:var(--sv-surface);
   color:var(--sv-text); font:11.5px ui-monospace, monospace; }

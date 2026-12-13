@@ -116,3 +116,19 @@ describe('ticket count', () => {
     expect(ticketCountFromText('2 Tickets left')).toBeNull();
   });
 });
+
+describe('read quality and report links', async () => {
+  const { readQuality } = await import('../src/ui/format.ts');
+  const { reportCinemaUrl } = await import('../src/ui/links.ts');
+  it('flags unread class names, row letters and many unread seat numbers', () => {
+    const l = syntheticLayout({ rows: 3, cols: 10, aisleCols: [] });
+    expect(readQuality(l).ok).toBe(true);
+    const bad = { ...l, areas: l.areas.map((a) => ({ ...a, name: '?L?TINU?' })), rows: l.rows.map((r, i) => (i === 0 ? { ...r, label: '' } : r)) };
+    expect(readQuality(bad).parts).toEqual(['class name', 'row letter']);
+  });
+  it('prefills the cinema in the report link', () => {
+    const u = new URL(reportCinemaUrl('PVR Forum: Bengaluru'));
+    expect(u.searchParams.get('template')).toBe('cinema-not-supported.yml');
+    expect(u.searchParams.get('cinema')).toBe('PVR Forum: Bengaluru');
+  });
+});

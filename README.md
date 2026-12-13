@@ -1,5 +1,7 @@
 # SeatView 3D
 
+[![CI](https://github.com/AKSHAY-RSOL/seatview/actions/workflows/ci.yml/badge.svg)](https://github.com/AKSHAY-RSOL/seatview/actions/workflows/ci.yml)
+
 A Chrome extension that turns the BookMyShow seat-selection page into a 3D view of the
 cinema hall. See which seats are free, look at the screen from any seat before you book,
 and get the best seats ranked, with honest ranges instead of fake precision.
@@ -44,7 +46,7 @@ and get the best seats ranked, with honest ranges instead of fake precision.
   standard (with its citation), or an assumption shown as a range. See
   [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md).
 - Share links carry the seat layout, cinema name, format tags and your selection. Nothing
-  about you.
+  about you. Full details: [Privacy policy](docs/PRIVACY.md).
 
 ## Install (unpacked)
 
@@ -83,5 +85,11 @@ How it works, step by step: [docs/ALGORITHM.md](docs/ALGORITHM.md).
 | `src/ui/` | Side panel UI |
 | `src/share/`, `src/viewer/` | Share links and the static viewer |
 | `src/extension/` | Content script, service worker, side panel wiring |
+
+## Cinema not read correctly?
+
+Open **Stats for nerds → Save debug snapshot** in the panel and
+[report the cinema](https://github.com/AKSHAY-RSOL/seatview/issues/new?template=cinema-not-supported.yml)
+with the file attached. Each report teaches SeatView a new seat-map style.
 
 Not affiliated with BookMyShow.

@@ -10,7 +10,8 @@ import { type SeatClass, classLabel, classLine, formatPrice, nameReadable, seatC
 import { confidenceChip } from '../render/hud-text.ts';
 import { SeatViewRenderer } from '../render/renderer.ts';
 import { buildShareUrl } from '../share/codec.ts';
-import { blockLabel, clockText, dateTimeText, freeText, percent, seatLabel } from './format.ts';
+import { PRIVACY_URL, REPO_URL, REPORT_BUG_URL, reportCinemaUrl } from './links.ts';
+import { blockLabel, clockText, dateTimeText, freeText, percent, readQuality, seatLabel } from './format.ts';
 import { PANEL_CSS } from './panel-css.ts';
 import { DEFAULT_SETTINGS, MAX_GROUP, PRESET_LABELS, PRESET_NAMES, type Settings, type SettingsStore, WEIGHT_LABELS, WEIGHT_MAX, sanitizeSettings } from './settings.ts';
 
@@ -57,7 +58,7 @@ export class PanelApp {
   readonly renderer: SeatViewRenderer;
   private readonly doc: Document;
   private readonly root: HTMLDivElement;
-  private readonly els: Record<'venue' | 'meta' | 'stage' | 'body' | 'state' | 'presets' | 'group' | 'groupOut' | 'groupDec' | 'groupInc' | 'chips' | 'heat' | 'fromPage' | 'blockSeg' | 'weights' | 'results' | 'foot' | 'note' | 'stats' | 'groupHint' | 'share' | 'banner', HTMLElement>;
+  private readonly els: Record<'venue' | 'meta' | 'stage' | 'body' | 'state' | 'presets' | 'group' | 'groupOut' | 'groupDec' | 'groupInc' | 'chips' | 'heat' | 'fromPage' | 'blockSeg' | 'weights' | 'results' | 'foot' | 'note' | 'stats' | 'groupHint' | 'share' | 'banner' | 'readNote', HTMLElement>;
   private settings: Settings = DEFAULT_SETTINGS;
   private layout: CanonicalLayout | null = null;
   private classes: SeatClass[] = [];
@@ -120,6 +121,7 @@ export class PanelApp {
           </div>
         </section>
         <div class="svp-note" data-el="note" role="status" hidden></div>
+        <div class="svp-note svp-note-quiet" data-el="readNote" hidden></div>
         <details class="svp-nerd" data-el="nerd">
           <summary>Stats for nerds</summary>
           <div class="svp-nerd-body">
@@ -149,7 +151,7 @@ export class PanelApp {
       <div class="svp-state" data-el="state" hidden></div>`;
     const q = (name: string) => this.root.querySelector<HTMLElement>(`[data-el="${name}"]`)!;
     this.els = Object.fromEntries(
-      ['venue', 'meta', 'stage', 'body', 'state', 'presets', 'group', 'groupOut', 'groupDec', 'groupInc', 'chips', 'heat', 'fromPage', 'blockSeg', 'weights', 'results', 'foot', 'note', 'stats', 'groupHint', 'share', 'banner'].map((n) => [n, q(n)]),
+      ['venue', 'meta', 'stage', 'body', 'state', 'presets', 'group', 'groupOut', 'groupDec', 'groupInc', 'chips', 'heat', 'fromPage', 'blockSeg', 'weights', 'results', 'foot', 'note', 'stats', 'groupHint', 'share', 'banner', 'readNote'].map((n) => [n, q(n)]),
     ) as PanelApp['els'];
     mount.replaceChildren(style, this.root);
 
@@ -210,6 +212,7 @@ export class PanelApp {
     // Seats the user had picked that are no longer bookable drop out of the selection.
     this.active = this.active.filter((id) => layout.seats.some((s) => s.id === id && (s.status === 'available' || s.status === 'selected')));
     this.renderStats();
+    this.renderReadNotice();
     this.requestRank(0);
   }
 
@@ -639,8 +642,53 @@ export class PanelApp {
       b.textContent = 'Save debug snapshot';
       b.title = 'Download what this page shows about the seat map, for testing SeatView';
       b.addEventListener('click', () => this.host.saveSnapshot?.());
-      f.append(b);
+      f.append(b, ' · ');
     }
+    f.append(this.link('Report a problem', REPORT_BUG_URL), ' · ', this.link('Privacy', PRIVACY_URL), ' · ', this.link('Source', REPO_URL));
+  }
+
+  /** Opens in a new tab (the user's own navigation; no request from SeatView). */
+  private link(text: string, href: string): HTMLAnchorElement {
+    const a = this.doc.createElement('a');
+    a.className = 'svp-link';
+    a.href = href;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = text;
+    return a;
+  }
+
+  /** "Help add this cinema" actions for when a seat map couldn't be (fully) read. */
+  private reportActions(): HTMLElement {
+    const actions = this.doc.createElement('div');
+    actions.className = 'svp-actions';
+    if (this.host.saveSnapshot) {
+      const b = this.doc.createElement('button');
+      b.type = 'button';
+      b.className = 'svp-btn';
+      b.textContent = 'Save snapshot';
+      b.title = 'Download what this page shows about the seat map, to attach to the report';
+      b.addEventListener('click', () => this.host.saveSnapshot?.());
+      actions.append(b);
+    }
+    const a = this.link('Report this cinema', reportCinemaUrl(this.layout?.venueName));
+    a.className = 'svp-btn primary';
+    actions.append(a);
+    return actions;
+  }
+
+  /** Main-view notice when some labels at this cinema couldn't be read (never guessed). */
+  private renderReadNotice(): void {
+    const n = this.els.readNote;
+    const l = this.layout;
+    const q = l ? readQuality(l) : null;
+    if (!q || q.ok) {
+      n.hidden = true;
+      return;
+    }
+    n.hidden = false;
+    n.replaceChildren(`SeatView couldn't read every ${q.parts.join(' and ')} at this cinema yet, so ${q.parts.length > 1 ? 'they show' : 'it shows'} as "?". `);
+    n.append(this.link('Help add this cinema', reportCinemaUrl(l?.venueName)));
   }
 
   /** Under "Seats together": where the number comes from, and a way back to BookMyShow's. */
@@ -722,10 +770,15 @@ export class PanelApp {
         S.append(icon(ICONS.reload), text('h2', 'Reload the BookMyShow tab'), text('p', 'SeatView was installed or updated after this tab was opened. Reload it to connect.'));
         break;
       case 'no-seats':
-        S.append(icon(ICONS.seats), text('h2', 'No seats found'), text('p', "The seat map is on screen but SeatView couldn't find seats in it. Try scrolling the whole map into view."));
+        S.append(
+          icon(ICONS.seats),
+          text('h2', "This cinema's map isn't supported yet"),
+          text('p', "The seat map is on screen, but SeatView couldn't find seats in it. Scroll the whole map into view; if that doesn't help, save a snapshot and report the cinema so support can be added."),
+          this.reportActions(),
+        );
         break;
       case 'error':
-        S.append(icon(ICONS.reload), text('h2', 'Something went wrong'), text('p', state.message));
+        S.append(icon(ICONS.reload), text('h2', 'Something went wrong'), text('p', state.message), this.reportActions());
         break;
       case 'message':
         S.append(icon(ICONS.seats), text('h2', state.title), text('p', state.text));

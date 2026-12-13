@@ -1,0 +1,35 @@
+name: Cinema not read correctly
+description: SeatView found no seats, or showed "?" or wrong labels, for a cinema.
+title: "Cinema not read correctly: <cinema name>"
+labels: ["cinema-support"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! Each cinema you report helps SeatView read more seat maps.
+        In the SeatView panel, open **Stats for nerds** and click **Save debug snapshot**, then attach the file below.
+        The snapshot contains only what the seat-map page shows (seat map image, legend, show details). Emails and phone numbers are removed automatically, but please open it and check before attaching.
+  - type: input
+    id: cinema
+    attributes:
+      label: Cinema and city
+      placeholder: "PVR Forum Mall, Bengaluru"
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Seat-layout page address (optional)
+      placeholder: "https://in.bookmyshow.com/movies/.../seat-layout/..."
+  - type: textarea
+    id: what
+    attributes:
+      label: What went wrong?
+      placeholder: "Class names show as '?'; row letters missing; no seats found..."
+    validations:
+      required: true
+  - type: textarea
+    id: snapshot
+    attributes:
+      label: Debug snapshot and screenshots
+      description: Drag the snapshot .json file (and a screenshot of the BookMyShow seat map, if you can) here.

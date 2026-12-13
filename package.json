@@ -1,7 +1,7 @@
 {
   "name": "seatview-3d",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "build": "vite build",
@@ -10,7 +10,8 @@
     "test": "vitest run",
     "demo": "vite --config vite.demo.config.ts",
     "build:demo": "vite build --config vite.demo.config.ts",
-    "build:viewer": "vite build --config vite.viewer.config.ts"
+    "build:viewer": "vite build --config vite.viewer.config.ts",
+    "package": "npm run build && cd dist && rm -f ../seatview-$npm_package_version.zip && zip -qr ../seatview-$npm_package_version.zip ."
   },
   "devDependencies": {
     "@crxjs/vite-plugin": "3.0.0",

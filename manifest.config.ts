@@ -11,6 +11,7 @@ export default defineManifest({
   version: pkg.version,
   description: 'See a BookMyShow auditorium in 3D and find the best seats. Reads only the seat map already shown in your tab.',
   minimum_chrome_version: '116',
+  homepage_url: 'https://github.com/AKSHAY-RSOL/seatview',
   icons: ICONS,
   action: { default_title: 'SeatView 3D', default_icon: ICONS },
   permissions: ['sidePanel', 'storage'],

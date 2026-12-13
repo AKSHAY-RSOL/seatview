@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      # Parser tests need local BookMyShow captures, which are not in the repository;
+      # vite.config.ts skips them when fixtures/bms/truth is missing.
+      - run: npm test
+      - run: npm run build
+      - run: npm run build:viewer
+      - uses: actions/upload-artifact@v7
+        with:
+          name: seatview-extension
+          path: dist/
+          retention-days: 14
